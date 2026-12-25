@@ -1,0 +1,249 @@
+#compare:not([hidden]) { display:flex; align-items:center; justify-content:flex-end; gap:10px; font-size:14px; margin-bottom:14px; color:var(--fg-muted); }
+#scenario { min-width:0; max-width:72%; font:inherit; padding:8px 10px; background:var(--surface); color:var(--series-3); border:1px solid var(--track); border-radius:9px; }
+:root {
+  color-scheme: light;
+  --bg: hsl(215 35% 96%);
+  --surface: white;
+  --subtle: hsl(214 35% 97%);
+  --fg: hsl(220 46% 16%);
+  --fg-muted: hsl(216 19% 39%);
+  --track: hsl(213 27% 90%);
+  --select: hsl(217 80% 46%);
+  --select-soft: hsl(215 98% 95%);
+  --series-0: hsl(220 42% 23%);
+  --series-1: hsl(31 85% 40%);
+  --series-2: hsl(167 86% 30%);
+  --series-3: hsl(220 91% 55%);
+  --positive: hsl(166 91% 24%);
+  --negative: hsl(345 62% 43%);
+  --shadow-card: 0 0 0 1px var(--track), 0 4px 14px hsl(217 47% 24% / .035);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: hsl(222 27% 10%);
+    --surface: hsl(222 23% 15%);
+    --subtle: hsl(222 22% 19%);
+    --fg: hsl(209 29% 95%);
+    --fg-muted: hsl(218 18% 72%);
+    --track: hsl(219 17% 26%);
+    --select: hsl(212 98% 73%);
+    --select-soft: hsl(219 43% 23%);
+    --series-0: hsl(219 19% 90%);
+    --series-1: hsl(38 91% 66%);
+    --series-2: hsl(165 69% 55%);
+    --series-3: hsl(215 100% 67%);
+    --positive: hsl(165 65% 66%);
+    --negative: hsl(348 90% 77%);
+  }
+}
+* {box-sizing: border-box}
+[hidden] {display: none !important}
+body {margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
+h1,h2,h3,p,ul {margin: 0}
+h1 {font-size: clamp(24px, 2.25vw, 32px); letter-spacing: -.025em; line-height: 1.3}
+h2 {font-size: 19px; font-weight: 650}
+h3 {font-size: 15px}
+p,.section-head span,th,footer {color: var(--fg-muted); font-size: 14px}
+button {cursor: pointer; border: 0; font: inherit; color: inherit; background: none; padding: 0; min-height: 40px; border-radius: 10px; transition: background-color .14s, box-shadow .14s}
+button:disabled {cursor: default; color: var(--fg-muted); opacity: .45}
+button:focus-visible,#plot:focus-visible,#trend-plot:focus-visible {outline: 3px solid var(--select); outline-offset: 4px}
+button svg {width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; fill: none}
+.sr {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+.container {width: min(1240px, 100% - 64px); margin: auto}
+header {background: var(--surface); box-shadow: 0 1px 0 var(--track)}
+.bar,.brand,.upload,.heading,.section-head,.day,.label,.pair,.label i,.comparison {display: flex; align-items: center}
+.bar {min-height: 68px; gap: 22px}
+.brand {font-size: 25px; font-weight: 720; letter-spacing: -.045em; gap: 9px}
+.brand svg {width: 31px}
+.breadcrumb {border-left: 1px solid var(--track); padding-left: 22px; color: var(--fg-muted)}
+.upload,#retry {color: var(--select); font-weight: 600; font-size: 14px; margin-left: auto; border-radius: 99px; padding: 0 16px; gap: 7px; background: var(--select-soft)}
+.upload:hover,#retry:hover {box-shadow: 0 0 0 1px var(--select)}
+.heading {margin: 28px 0 22px; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between}
+.heading p {font-size: 14px; font-weight: 500}
+.sheet,.metric {background: var(--surface); box-shadow: var(--shadow-card); min-width: 0; border-radius: 19px; padding: 22px}
+#empty {text-align: center; padding-block: 68px}
+#empty p {margin: 12px auto 22px}
+#empty.error h2 {color: var(--negative)}
+#cards,.workspace,.columns {display: grid; gap: 16px}
+#cards {grid-template-columns: repeat(4,minmax(0,1fr))}
+.s0 {--series: var(--series-0)}
+.s1 {--series: var(--series-1)}
+.s2 {--series: var(--series-2)}
+.s3 {--series: var(--series-3)}
+.metric {text-align: left; padding: 18px 22px; width: 100%}
+.metric:hover {box-shadow: 0 0 0 1.5px var(--series)}
+.label {gap: 9px; font-size: 15px; font-weight: 600; line-height: 1.45}
+.label i {margin-left: auto; width: 18px; height: 18px; flex: none; border: 1.5px solid var(--series); background: var(--series); border-radius: 6px; justify-content: center}
+.label i::after {content: ""; width: 8px; height: 4px; border: solid var(--surface); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg)}
+.metric[aria-pressed="false"] .label i {background: none; border-color: var(--fg-muted)}
+.metric[aria-pressed="false"] .label i::after {content: none}
+.metric[aria-pressed="false"] {background: var(--subtle); color: var(--fg-muted)}
+.metric strong {display: block; font-size: clamp(25px,2.6vw,36px); line-height: 1.35; font-weight: 650; margin: 6px 0 3px; letter-spacing: -.035em}
+.metric small {font-size: 14px; color: var(--fg-muted)}
+.metric[aria-pressed="true"] strong {color: var(--series)}
+.workspace {grid-template-columns: minmax(0,1fr) 384px; margin-block: 18px}
+.chart {padding-bottom: 15px}
+.section-head {gap: 12px}
+.section-head span {font-size: 13px}
+#all {margin-left: auto; font-size: 14px; color: var(--select)}
+#plot,#trend-plot {margin-top: 10px; position: relative; touch-action: pan-y; cursor: crosshair; user-select: none; height: 348px}
+#plot svg,#trend-plot svg {display: block; width: 100%; height: 100%; overflow: visible}
+#plot text,#trend-plot text {font-size: 12px; fill: var(--fg-muted); font-family: inherit}
+#plot .axis-label {font-size: 13px; font-weight: 600; fill: var(--fg)}
+.grid {stroke: var(--track); stroke-width: 1}
+.zero {stroke: color-mix(in srgb,var(--fg-muted) 45%,var(--track))}
+.trace {stroke: var(--series); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round}
+.marker {fill: var(--series); stroke: var(--surface); stroke-width: 1.5}
+.guide {stroke: var(--fg-muted); stroke-dasharray: 3 3}
+#help,.summary p,.intro {font-size: 13px; line-height: 1.65}
+.day {justify-content: space-between; padding-bottom: 8px}
+.day button {display: grid; place-items: center; width: 40px; border-radius: 50%; background: var(--subtle)}
+.day button:not(:disabled):hover {background: var(--select-soft); color: var(--select)}
+time {font-size: 19px; font-weight: 620}
+table {width: 100%; border-collapse: collapse; font-size: 14px; text-align: right}
+th {font-weight: 500; font-size: 13px}
+td,th {padding: 10px 2px; border-bottom: 1px solid var(--track); white-space: nowrap}
+th:first-child,td:first-child {text-align: left; white-space: normal; padding-right: 6px}
+td {font-weight: 550}
+.readings td {font-size: 13px}
+.readings tr.off {color: var(--fg-muted)}
+.readings .off .line {background: var(--track)}
+.line {display: inline-block; width: 8px; height: 8px; background: var(--series); border-radius: 50%; margin-right: 6px; vertical-align: 2px}
+.summary {margin-top: 17px}
+.summary p {margin: 2px 0 10px}
+.pair {justify-content: space-between; gap: 10px; font-size: 14px; padding: 4px 0}
+.pair b {white-space: nowrap}
+.gain {color: var(--positive)}
+.loss {color: var(--negative)}
+.block {margin-top: 16px}
+.intro {margin: 6px 0 14px}
+.columns {grid-template-columns: repeat(2,minmax(0,1fr))}
+.attribution {display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px}
+.case {padding: 15px 17px; background: var(--subtle); border-radius: 13px}
+.case p {margin: 7px 0; line-height: 1.7}
+.case small {color: var(--fg-muted); font-size: 13px}
+.case .pair {font-size: 13px; padding: 2px 0}
+ul {padding-left: 1.25em; margin-top: 12px}
+li {margin-block: 8px; font-size: 14px; line-height: 1.75}
+li::marker {color: var(--fg-muted)}
+.notes h3 {margin-top: 12px}
+#breakout-scroll {max-height: min(58vh, 520px); overflow: auto; border: 1px solid var(--track); border-radius: 12px}
+#breakout-scroll:focus-visible {outline: 3px solid var(--select); outline-offset: 3px}
+#breakout-table {min-width: 1040px; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13px}
+#breakout-table :is(th,td) {white-space: normal; text-align: left; padding: 11px 12px; background: var(--surface); vertical-align: top}
+#breakout-table thead th {position: sticky; top: 0; z-index: 2; background: var(--subtle); font-weight: 600}
+#breakout-table th:first-child {width: 104px; position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 var(--track)}
+#breakout-table thead th:first-child {z-index: 3}
+#breakout-table thead th:nth-child(2) {width: 152px}
+#breakout-table tbody th {color: var(--fg); font-weight: 650}
+#breakout-table tr > :nth-child(6) {border-left: 1px solid var(--track)}
+#breakout-table tr > :nth-child(n+6) {background: var(--select-soft); width: 13%}
+#breakout-table thead th:nth-child(n+6) {color: var(--select)}
+#breakout-table.allocation :is(th,td) {overflow-wrap: anywhere}
+#breakout-table.allocation thead th:nth-child(2) {width: 118px}
+#breakout-table.allocation thead th:last-child {width: 20%}
+#breakout-table:is(.concentration,.utilization,.holding,.reentry,.sleeves) th:first-child {width: 21%}
+#breakout-table:is(.concentration,.utilization,.holding,.reentry,.sleeves) thead th:nth-child(2) {width: 12%}
+#breakout-table:is(.concentration,.utilization,.holding,.reentry,.sleeves) tr > :not(:first-child) {text-align: right}
+#breakout-table:is(.concentration,.utilization,.holding,.reentry,.sleeves) tr > * {vertical-align: middle}
+#breakout-table.holding thead th:nth-child(n+5) {width: 14%}
+#breakout-table.reentry thead th:nth-child(4) {width: 14%}
+#breakout-table.utilization thead th:last-child {width: 16%}
+@media screen {
+  #breakout-table.concentration {min-width: 760px}
+  #breakout-table.utilization {min-width: 810px}
+  #breakout-table:is(.holding,.reentry,.sleeves) {min-width: 830px}
+}
+@media screen and (max-width:760px) {
+  #breakout-table.concentration {min-width: 666px}
+  #breakout-table.utilization {min-width: 710px}
+  #breakout-table:is(.holding,.reentry,.sleeves) {min-width: 720px}
+  #breakout-table:is(.concentration,.utilization,.holding,.reentry,.sleeves) tr > * {padding: 10px 8px}
+  #breakout-table:is(.concentration,.utilization,.holding,.reentry,.sleeves) th:first-child {width: 116px}
+}
+#breakout-table tbody tr:last-child > * {border-bottom: 0}
+#breakout .intro:last-child {margin-bottom: 0}
+.trend-head,#trend-switch,#trend-legend {display: flex; align-items: center; flex-wrap: wrap; gap: 10px}
+.trend-head {justify-content: space-between}
+#trend-switch {border-radius: 12px; background: var(--subtle); padding: 3px; gap: 2px}
+#trend-switch button {padding-inline: 14px; font-weight: 600; font-size: 14px; color: var(--fg-muted)}
+#trend-switch button[aria-pressed="true"] {background: var(--surface); box-shadow: var(--shadow-card); color: var(--select)}
+.trend-grid {display: grid; grid-template-columns: minmax(0,1fr) 312px; align-items: center; gap: 24px}
+.trend-info {background: var(--subtle); border-radius: 14px; padding: 12px 18px}
+.trend-info .day {border-bottom: 1px solid var(--track); margin-bottom: 6px}
+.trend-info > h3 {margin: 6px 0 2px; border-top: 1px solid var(--track); padding-top: 10px}
+.trend-info .pair {color: var(--fg-muted)}
+.trend-info h3,.trend-info b,#trend-state {color: var(--fg)}
+#trend-legend {gap: 6px 16px; justify-content: center; color: var(--fg-muted); font-size: 13px}
+#trend-state::before,#trend-legend span::before {content: ""; display: inline-block; background: var(--stage); width: 9px; height: 9px; margin-right: 6px; border-radius: 3px}
+#trend-legend:is(.holding,.reentry,.sleeves) span::before {width: 16px; height: 0; border-top: 2px solid var(--series); vertical-align: 4px}
+#trend-legend.holding .s1::before {border-top-style: dashed}
+.stage0 {--stage: var(--fg-muted)}
+.stage1 {--stage: var(--series-3)}
+.stage2 {--stage: var(--series-2)}
+.stage3 {--stage: var(--series-1)}
+.stage4 {--stage: hsl(189 75% 45%)}
+.stage5 {--stage: var(--negative)}
+.stage6 {--stage: hsl(271 70% 65%)}
+#trend-plot rect {fill: var(--stage)}
+#trend-controls {margin-bottom: 0}
+footer {padding: 22px 0 36px; text-align: center}
+@media (max-width:1050px) {
+  .container {width: calc(100% - 40px)}
+  .workspace,.columns {grid-template-columns: 1fr}
+  .trend-grid {grid-template-columns: minmax(0,1fr) 272px; gap: 14px}
+  .columns {gap: 0}
+  .attribution {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .metric,.sheet {padding: 17px}
+  aside {display: grid; grid-template-columns: 1.5fr 1fr; column-gap: 24px}
+  .summary {grid-column: 2; grid-row: 1 / 3; margin-top: 0}
+  .readings {grid-column: 1; width: 100%}
+}
+@media (max-width:760px) {
+  .container {width: calc(100% - 28px)}
+  .bar {min-height: 60px; gap: 10px}
+  .brand {font-size: 22px}
+  .brand svg {width: 25px}
+  .upload {padding: 0 12px; font-size: 13px; gap: 5px}
+  .breadcrumb {display: none}
+  .heading {margin: 21px 0 15px}
+  .heading p {font-size: 13px}
+  #cards,.attribution {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px}
+  .workspace {gap: 12px; margin: 13px 0}
+  .metric,.sheet {padding: 15px; border-radius: 14px}
+  .metric {padding: 12px 13px}
+  .metric strong {font-size: clamp(21px,5.9vw,29px); margin-block: 4px 1px}
+  .metric small {font-size: 12px}
+  .label {font-size: 13px; gap: 4px}
+  .label i {width: 16px; height: 16px}
+  h2 {font-size: 17px}
+  #plot,#trend-plot {height: 302px}
+  .trend-grid {grid-template-columns: minmax(0,1fr)}
+  #trend-legend {gap: 4px 11px; font-size: 12px}
+  .section-head {gap: 8px}
+  .section-head span {font-size: 12px}
+  aside {display: block}
+  .summary {margin-top: 17px}
+  #help {font-size: 12px}
+}
+@media (max-width:520px) {
+  .attribution {grid-template-columns: 1fr}
+  .case {padding: 12px}
+}
+@media (max-width:375px) {
+  .section-head span {display: none}
+  .metric {padding-inline: 10px}
+  .sheet {padding: 12px}
+  td,th,.readings td {font-size: 12px}
+}
+@media (prefers-reduced-motion: reduce) {button {transition: none}}
+@media print {
+  .container {width: 100%}
+  #choose,#all,#help,.day button,.label i {display: none}
+  .sheet {break-inside: avoid}
+  #breakout-scroll {max-height: none; overflow: visible}
+  #breakout-table {min-width: 0; font-size: 10px}
+  #breakout-table :is(th,td) {padding: 5px}
+  body {print-color-adjust: exact}
+}

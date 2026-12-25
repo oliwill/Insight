@@ -41,6 +41,7 @@ class Config:
 
     # ========== Web 平台 ==========
     WEB_DB_PATH: Path = Path(os.getenv("WEB_DB_PATH", "data/web.db"))
+    FUNDS_SNAPSHOT_MAX_HOURS: int = int(os.getenv("FUNDS_SNAPSHOT_MAX_HOURS", "24"))
     USERS_DATA_DIR: Path = Path(os.getenv("USERS_DATA_DIR", "data/users"))
     SESSION_TTL_DAYS: int = int(os.getenv("SESSION_TTL_DAYS", "7"))
     ANALYSIS_DAILY_QUOTA: int = int(os.getenv("ANALYSIS_DAILY_QUOTA", "10"))

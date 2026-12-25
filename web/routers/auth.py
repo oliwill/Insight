@@ -53,14 +53,15 @@ def register(request: Request, email: str = Form(...), password: str = Form(...)
     if password != password2:
         return templates.TemplateResponse(request, "register.html", {"error": "两次密码不一致"}, status_code=400)
     if Config.INVITE_CODE and invite_code.strip() != Config.INVITE_CODE:
-        return templates.TemplateResponse(request, "register.html", {"error": "邀请码不正确"}, status_code=400)
+        return templates.TemplateResponse(request, "register.html", {
+            "error": "邀请码不正确", "require_invite": True}, status_code=400)
 
     salt = security.generate_salt()
     user_id = db.create_user(email, security.hash_password(password, salt), salt)
     if user_id is None:
         return templates.TemplateResponse(request, "register.html", {"error": "该邮箱已注册"}, status_code=400)
 
-    response = RedirectResponse("/watchlist", status_code=303)
+    response = _after_auth(request)
     _set_session_cookie(response, user_id)
     return response
 
@@ -80,9 +81,14 @@ def login(request: Request, email: str = Form(...), password: str = Form(...)):
     if user is None or not security.verify_password(password, user["salt"], user["password_hash"]):
         return templates.TemplateResponse(request, "login.html", {"error": "邮箱或密码错误"}, status_code=400)
 
-    response = RedirectResponse("/watchlist", status_code=303)
+    response = _after_auth(request)
     _set_session_cookie(response, user["id"])
     return response
+
+
+def _after_auth(request: Request):
+    destination = "/funds" if request.query_params.get("next") == "funds" else "/watchlist"
+    return RedirectResponse(destination, status_code=303)
 
 
 @router.post("/logout")
