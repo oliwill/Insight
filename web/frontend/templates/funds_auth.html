@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Insight{% endblock %}</title>
+<link rel="stylesheet" href="/static/funds.css">
+</head>
+<body>
+{% set target = '?next=funds' if request.query_params.get('next')=='funds' else '' %}
+<header><nav>
+  <a class="brand" href="/funds"><svg viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 25 11 19V35H1ZM15 16 25 10V35H15ZM29 7 39 1V35H29Z"/></svg>Insight</a>
+  <a href="/funds/demo" class="right">体验资金试算 →</a>
+</nav></header>
+<main class="login">{% block content %}{% endblock %}</main>
+</body></html>

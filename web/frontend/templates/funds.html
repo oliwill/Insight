@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>资金管理 · Insight{% if demo %} 演示{% endif %}</title>
+<link rel="stylesheet" href="/static/funds.css">
+<script src="/static/funds.js" defer></script>
+{% if not demo %}<script src="/static/funds_chat.js" defer></script>{% endif %}
+</head>
+<body data-demo="{{ 'yes' if demo else 'no' }}">
+<header><nav>
+  <a class="brand" href="/funds{% if demo %}/demo{% endif %}"><svg viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 25 11 19V35H1ZM15 16 25 10V35H15ZM29 7 39 1V35H29Z"/></svg>Insight</a>
+  <a class="active" href="/funds{% if demo %}/demo{% endif %}" aria-current="page">资金管理</a>
+  <a href="/watchlist">自选</a><a href="/timeline">追踪</a><a href="/jobs">任务</a>
+  {% if demo %}<a class="right" href="/funds">我的账户</a>{% else %}
+  <form class="right" method="post" action="/auth/logout"><button class="link">退出登录</button></form>{% endif %}
+</nav></header>
+<main>
+  <div class="heading">
+    <h1>资金管理</h1>
+    <div class="switch" id="accounts"><button data-account="longbridge">长桥港美股</button><button data-account="ashare">A 股</button></div>
+    {% if demo %}<span class="right badge">演示数据 · 不保存</span>{% else %}
+    <button id="update" class="outline right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6"/></svg>更新快照</button>{% endif %}
+  </div>
+  <p role="alert" id="error" hidden></p>
+  <details id="overview" hidden class="panel"><summary>合计净资产</summary>
+    <div class="row"><div id="aggregate"></div><select id="base" aria-label="总览显示币种"><option>CNY</option><option>HKD</option><option>USD</option></select></div>
+    <p class="muted" id="fxnotes"></p>
+  </details>
+  <section class="panel" id="summary" aria-label="账户总览"><p class="pad">正在核对账户…</p></section>
+  <div id="work" hidden class="columns">
+    <section class="panel details">
+      <div id="tabs" class="tabs"><button data-tab="positions">持仓明细</button><button data-tab="plans">资金预留</button><button data-tab="orders">委托冻结</button><button data-tab="events">变更记录</button></div>
+      <div id="table"></div>
+    </section>
+    <section class="panel calculator">
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="3"/><path d="M8 7h8M8 12h1m3 0h1m3 0h.1M8 16h1m3 0h1m3 0h.1"/></svg>计划试算</h2>
+      <form id="trial">
+        <label class="line">标的代码<input id="symbol" required maxlength="24" autocomplete="off"></label>
+        <div class="line"><label for="relation">计划方式</label><select id="relation">
+          <option value="cumulative">分批执行 · 累计</option><option value="exclusive">备选买点 · 择一</option><option value="amount">仅按目标金额</option>
+        </select></div>
+        <div id="legs"></div>
+        <button type="button" id="add" class="link">＋ 添加一笔</button>
+        <label id="sumrow" class="line" hidden>目标金额<input id="amount" type="number" min="0.01" step="any" inputmode="decimal"></label>
+        <div id="links"></div>
+        <details id="sources"><summary>费用与资金来源</summary>
+          <label class="line">费用（交易币）<input id="fees" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></label>
+          <div id="base-label" class="muted"></div>
+          <label class="line">调出预留<select id="from"></select></label>
+          <label class="line">调入金额<input id="transfer" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></label>
+          <label class="line">拟减持标的<select id="sell"></select></label>
+          <label class="line">预计净回款<input id="sale" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></label>
+          <label id="loanrow" class="line">新增融资<input id="borrow" type="number" min="0" step="any" placeholder="0" inputmode="decimal"></label>
+          <p class="muted">预计回款和新增融资仅供试算。未到账的金额不能用于确认预留。</p>
+        </details>
+        <details id="controls"><summary>核对自定风险预算</summary>
+          <label class="check"><input type="checkbox" id="use-risk">使用我的条件（交易币）</label>
+          <label class="line">加仓类型<select id="mode"><option value="planned">建仓 / 计划内加仓</option><option value="profit">盈利加仓</option></select></label>
+          <label class="line">止损价<input type="number" id="stop" step="any" inputmode="decimal"></label>
+          <label class="line">整笔亏损预算<input type="number" id="budget" step="any" inputmode="decimal"></label>
+          <label class="line">持仓均价<input type="number" id="cost" step="any" inputmode="decimal" placeholder="无持仓可留空"></label>
+          <label class="line">每手股数<input type="number" min="1" id="lot" inputmode="numeric" value="1"></label>
+          <div id="profits" hidden>
+            <label class="line">最高止损退出利润<input type="number" id="peak" step="any" inputmode="decimal"></label>
+            <label class="line">保护比例 %<input type="number" id="protection" min="50" max="75" step="any" placeholder="50 至 75"></label>
+          </div>
+          <p class="muted">按指定止损价成交估算，跳空、滑点可能扩大损失。请自行核对交易单位。</p>
+        </details>
+        <div id="result" aria-live="polite"></div>
+        <button class="primary" id="preview">试算资金</button>
+        <button type="button" id="confirm" class="primary" hidden>确认预留</button>
+        <p class="muted">按你输入的数量或金额试算，尚未启用仓位建议。不会向券商下单。</p>
+      </form>
+    </section>
+  </div>
+  {% if not demo %}
+  <section class="panel replay" id="funds-chat"></section>
+  <section class="panel replay">
+    <div><h2>历史回放</h2><p class="muted">本页用于核对交易记录。已有年度报告时，可<a href="/funds/simulation">打开净值与回撤对比</a>，文件仅在浏览器内读取。</p></div>
+    <div class="row"><a href="/funds/example.json" download="replay-example.json">下载示例</a>
+      <label class="outline upload">导入回放 JSON<input type="file" id="history" accept=".json"></label>
+    </div>
+    <div id="report" aria-live="polite"></div>
+  </section>
+  {% endif %}
+  <footer><a href="{% if demo %}/funds{% else %}/funds/demo{% endif %}">{% if demo %}打开我的资金管理{% else %}查看独立示例{% endif %}</a><span id="version"></span></footer>
+</main>
+<dialog id="edit">
+  <form id="snapshot">
+    <div class="row"><h2 id="snap-title">更新快照</h2><button type="button" class="close right" aria-label="关闭">×</button></div>
+    <p class="muted">请按同一时点的券商资产页填写，全部金额使用本位币。可用现金须已扣冻结款，不能填购买力。</p>
+    <div class="fields">
+      <label>本位币<select id="currency"><option>USD</option><option>HKD</option><option>CNY</option></select></label>
+      <label>快照时间（本机时间）<input type="datetime-local" id="stamp" required step="1"></label>
+      <label>净资产<input type="number" min="0" step="any" id="nav" required></label>
+      <label>股票市值<input type="number" min="0" step="any" id="mv" required></label>
+      <label>可用现金<input type="number" min="0" step="any" id="cash" required></label>
+      <label>冻结现金<input type="number" min="0" step="any" id="frozen" required></label>
+      <label>实际融资余额<input type="number" min="0" step="any" id="debt" required></label>
+    </div>
+    <label>持仓明细 · 每行填写代码、名称、股数、市值，用逗号分隔
+      <textarea rows="3" id="positions" placeholder="空仓留空"></textarea></label>
+    <label>未完成买单 · 每行填写委托编号、代码、冻结金额
+      <textarea rows="2" id="orders" placeholder="无挂单留空"></textarea></label>
+    <details id="fxbox"><summary>多币种现金及汇率</summary>
+      <label>币种、1 单位兑换本位币的汇率、该币种可用现金折合本位币金额
+        <textarea rows="3" id="exchange" placeholder="每行一个币种，含本位币。留空按单币种核算"></textarea></label>
+    </details>
+    <label class="upload link">从快照 JSON 文件填入<input id="import" type="file" accept=".json"></label>
+    <label class="check"><input type="checkbox" required id="reviewed">我已核对资金、持仓、未完成委托和快照时间</label>
+    <p id="snap-error" class="warning" role="alert" hidden></p>
+    <button class="primary">保存账户快照</button>
+  </form>
+</dialog>
+<dialog id="ask"><h2 id="ask-title"></h2><p id="ask-body"></p><form method="dialog" class="row"><button class="outline" value="cancel">取消</button><button class="primary" value="ok">确认</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

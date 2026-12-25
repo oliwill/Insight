@@ -1,0 +1,73 @@
+{
+  "origin": "synthetic",
+  "account_id": "SYNTHETIC-CASH",
+  "account_type": "A_SHARE",
+  "currency": "CNY",
+  "opening": {
+    "cash": 2000, "debt": 0, "net_assets": 100000,
+    "positions": {"B": {"qty": 9800, "cost": 10}},
+    "prices": {"B": 10}
+  },
+  "lots": {"A": 100, "B": 100, "C": 100},
+  "calendar": ["2025-01-02", "2025-01-03", "2025-01-06", "2025-01-07"],
+  "days": [
+    {
+      "date": "2025-01-02",
+      "events": [
+        {
+          "id": "fill-1", "type": "buy", "symbol": "A", "qty": 100,
+          "price": 10, "fee": 1, "time": "2025-01-02T10:00:00+08:00",
+          "marks": {"B": 10},
+          "signal": {
+            "as_of": "2025-01-02T09:59:00+08:00",
+            "source": "合成案例，在成交前可见的结构与评分",
+            "structure_stop": 9, "structure_reason": "虚构平台下沿",
+            "atr": 0.4, "quality": 90, "rating_source": "reconstructed",
+            "funding_sales": [{"symbol": "B", "price": 10, "sellable": 1000, "quality": 50}]
+          }
+        }
+      ],
+      "close": {"A": 10, "B": 10},
+      "statement": {"cash": 999, "debt": 0, "positions": {"A": 100, "B": 9800}, "net_assets": 99999}
+    },
+    {
+      "date": "2025-01-03", "events": [],
+      "close": {"A": 12, "B": 9},
+      "statement": {"cash": 999, "debt": 0, "positions": {"A": 100, "B": 9800}, "net_assets": 90399}
+    },
+    {
+      "date": "2025-01-06",
+      "events": [
+        {
+          "id": "fill-2", "type": "sell", "symbol": "A", "qty": 100,
+          "price": 13, "fee": 1, "time": "2025-01-06T11:00:00+08:00"
+        }
+      ],
+      "close": {"B": 9},
+      "statement": {"cash": 2298, "debt": 0, "positions": {"B": 9800}, "net_assets": 90498}
+    },
+    {
+      "date": "2025-01-07",
+      "events": [
+        {
+          "id": "fill-3", "type": "buy", "symbol": "C", "qty": 100,
+          "price": 10, "fee": 1, "time": "2025-01-07T13:10:00+08:00",
+          "signal": {
+            "as_of": "2025-01-07T13:09:00+08:00", "source": "虚构停损记录", "stop": 8
+          }
+        }
+      ],
+      "close": {"B": 9, "C": 11},
+      "statement": {"cash": 1297, "debt": 0, "positions": {"B": 9800, "C": 100}, "net_assets": 90597}
+    }
+  ],
+  "costs": {"fee_bps": 0, "minimum_fee": 1, "slippage_bps": 0},
+  "validation_start": "2025-01-06",
+  "candidates": [
+    {"id": "records", "method": "recorded", "risk_pct": 1, "rotation_gap": 20},
+    {"id": "structure-1", "method": "structure", "risk_pct": 1, "rotation_gap": 20},
+    {"id": "structure-2", "method": "structure", "risk_pct": 0.5, "rotation_gap": 20},
+    {"id": "atr-control", "method": "atr", "risk_pct": 1, "atr_multiple": 2.5},
+    {"id": "fixed-control", "method": "fixed", "risk_pct": 1, "fixed_pct": 7}
+  ]
+}

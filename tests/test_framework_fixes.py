@@ -110,7 +110,7 @@ def test_uptrend_near_channel_top_is_only_a_warning_not_a_top_signal():
 def test_confirmed_top_signal_requires_neckline_break():
     df = _rising_channel_at_upper()
     # 构造出轨后跌破颈线：最后几天快速下杀跌破 30 日箱体下沿
-    close = df["close"].to_numpy()
+    close = df["close"].to_numpy(copy=True)
     box_low = float(pd.Series(df["low"].tail(30)).quantile(0.2))
     close[-1] = box_low * 0.97
     df["close"] = close

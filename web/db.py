@@ -99,6 +99,32 @@ CREATE TABLE IF NOT EXISTS analysis_records (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_records_user ON analysis_records(user_id, symbol, created_at);
+
+-- 每次确认追加一个版本，账户和模拟互相隔离。快照只在来源更新时保存一次。
+CREATE TABLE IF NOT EXISTS fund_read_tokens (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS fund_snapshots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    account TEXT NOT NULL,
+    as_of TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    UNIQUE (user_id, account, as_of)
+);
+CREATE TABLE IF NOT EXISTS fund_versions (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    account TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    snapshot_id INTEGER REFERENCES fund_snapshots(id),
+    plans TEXT NOT NULL,
+    failed INTEGER NOT NULL,
+    event TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(user_id, account, revision)
+);
 """
 
 

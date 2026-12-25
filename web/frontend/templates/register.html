@@ -1,10 +1,10 @@
-{% extends "base.html" %}
+{% extends "funds_auth.html" %}
 {% block title %}注册 · Insight{% endblock %}
 {% block content %}
 <div class="max-w-sm mx-auto mt-16 bg-white rounded-lg shadow p-6">
   <h1 class="text-xl font-bold mb-4">注册</h1>
   {% if error %}<div class="bg-red-50 text-red-700 text-sm rounded p-2 mb-3">{{ error }}</div>{% endif %}
-  <form method="post" action="/auth/register" class="space-y-3">
+  <form method="post" action="/auth/register{{ target }}" class="space-y-3">
     <div>
       <label class="block text-sm mb-1">邮箱</label>
       <input name="email" type="email" required autocomplete="email"
@@ -29,6 +29,6 @@
     {% endif %}
     <button class="w-full bg-blue-600 text-white rounded py-2 text-sm hover:bg-blue-700">注册</button>
   </form>
-  <p class="text-sm text-gray-500 mt-4">已有账号？<a href="/auth/login" class="text-blue-600">登录</a></p>
+  <p class="text-sm text-gray-500 mt-4">已有账号？<a href="/auth/login{{ target }}" class="text-blue-600">登录</a></p>
 </div>
 {% endblock %}

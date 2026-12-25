@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="{{ policy }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>年度交易回放 · Insight</title>
+  <style nonce="{{ nonce }}">{{ css|safe }}</style>
+</head>
+<body>
+  <header>
+    <div class="container bar">
+      <div class="brand">
+        <svg viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 25 11 19V35H1ZM15 16 25 10V35H15ZM29 7 39 1V35H29Z"/></svg>
+        Insight
+      </div>
+      {% if report is none %}<a class="breadcrumb" href="/funds">资金管理</a>{% else %}<span class="breadcrumb">账户研究</span>{% endif %}
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <button id="choose" class="upload">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
+        打开回放文件
+      </button>
+    </div>
+  </header>
+  <main class="container">
+    <div class="heading">
+      <h1 id="title">年度交易回放</h1>
+      <p id="period">文件仅在当前浏览器中读取</p>
+    </div>
+    <noscript>请启用 JavaScript 后查看交互图表。</noscript>
+    <section id="empty" class="sheet">
+      <h2 id="empty-title">比较四种资金安排</h2>
+      <p id="empty-text" role="status">选择 Insight 导出的回放 JSON，查看实际账户与三组模拟的收益和回撤。</p>
+      <button id="retry">选择本地 JSON</button>
+    </section>
+    <div id="report" hidden>
+      <label id="compare" hidden>蓝线对照
+        <select id="scenario" aria-controls="cards plot values attribution"></select>
+      </label>
+      <div id="cards" role="group" aria-label="区间累计收益与最大回撤，点击可开关曲线"></div>
+      <section class="sheet block" id="breakout" aria-labelledby="breakout-title" hidden>
+        <h2 id="breakout-title" data-allocation="首仓与加仓资金安排" data-concentration="持股数量与集中度比较"
+            data-reentry="主动买回对照" data-sleeves="核心仓与交易仓管理对照"
+            data-holding="持仓周期与底仓管理" data-utilization="资金使用与加仓对照">突破案例对照</h2>
+        <p id="breakout-note" class="intro"
+           data-sleeves="日均总仓按账户统计。后三列分别统计核心仓减仓、核心仓加仓和交易仓加仓的次数。"
+           data-reentry="买回净贡献为各方案相对“不主动买回”的账户累计收益差，单位为百分点。它包含资金重新分配对其他持仓的影响。"
+           data-holding="持仓中位天数仅统计已结束的持仓轮次，按各标的所在市场的交易日计算。期末仍持有的轮次不计入中位数。"
+           data-utilization="优先持仓与可用闲资都以净资产为分母。可用闲资为扣减计划预留后的非融资现金，未必具备加仓条件。"
+           data-concentration="有效持股和前五占比以证券市值为分母。行业峰值以账户净资产为分母，杠杆 ETF 按杠杆倍数的绝对值计入。A 股单独核算。"
+           data-allocation="以下为历史模拟，非实盘指令。金额按各行标注的币种列示，不同币种不能直接相加。A 股独立测算，未计入长桥账户。">数字依次为营收同比、行业相对基准的涨幅差和成交量倍数。后两列仅供事后检验，国民技术独立观察，未计入长桥账户。</p>
+        <div id="breakout-scroll" tabindex="0" role="region" aria-label="横向滚动查看完整对照表">
+          <table id="breakout-table" aria-describedby="breakout-note">
+            <caption class="sr" data-allocation="首仓案例的风险预算、分批买入和预留金额"
+                     data-sleeves="各方案收益、最大回撤、日均总仓以及核心仓和交易仓的操作次数"
+                     data-reentry="各方案收益、最大回撤、主动买回次数、已退出轮次、亏损轮次和买回净贡献"
+                     data-holding="各方案收益、回撤、日均总仓、持仓中位天数及减仓和保留底仓次数"
+                     data-utilization="各方案收益、回撤、日均仓位、优先持仓、可用闲资与新增加仓次数"
+                     data-concentration="各方案收益、回撤、持股数量和集中度">信号日经营、行业和量价证据，以及后续表现</caption>
+            <thead><tr>
+              <th scope="col" data-allocation="标的">代码</th><th scope="col" data-allocation="决策日">信号日</th>
+              <th scope="col" data-allocation="风险预算">经营</th><th scope="col" data-allocation="首仓">行业</th>
+              <th scope="col" data-allocation="计划加仓">量价</th><th scope="col" data-allocation="预留金额">三日守位</th>
+              <th scope="col" data-allocation="资金安排">后 20 日</th>
+            </tr></thead>
+            <tbody id="breakout-rows"></tbody>
+          </table>
+        </div>
+        <p class="intro" data-concentration="以第三组“只限数量”为参照。切换情景只改变账户图中的蓝线及其读数，比较表保持不变。"
+           data-sleeves="以第二组“统一管理”为参照。切换情景只改变账户图中的蓝线及其读数，比较表和个股图保持不变。"
+           data-reentry="以第二组“不主动买回”为参照。切换情景只改变账户图中的蓝线及其读数，比较表和个股图保持不变。"
+           data-holding="以第三组“固定 3 ATR”为参照。切换情景只改变账户图中的蓝线及其读数，比较表和个股图保持不变。"
+           data-utilization="以第三组“风险对照”为参照。切换情景只改变账户图中的蓝线及其读数，比较表保持不变。"
+           data-allocation="以第三组“统一首仓”为参照。切换情景只改变账户曲线及其读数，表中首仓案例保持不变。">第三组“未筛选加仓”是参照方案。切换蓝线可比较筛选情景，表中案例保持不变。</p>
+      </section>
+      <div class="workspace">
+        <section class="sheet chart">
+          <div class="section-head">
+            <h2>净值与回撤</h2>
+            <span>期初净值 1.00</span>
+            <button id="all">显示全部</button>
+          </div>
+          <div id="plot" role="slider" tabindex="0" aria-label="查看指定交易日净值与回撤" aria-valuemin="0" aria-describedby="help"></div>
+          <p id="help">移动指针、轻触图表或用方向键逐日查看。点击上方方案可切换曲线。</p>
+        </section>
+        <aside class="sheet">
+          <div class="day">
+            <button id="prev" aria-label="上一交易日"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+            <time id="day"></time>
+            <button id="next" aria-label="下一交易日"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+          <table class="readings">
+            <caption class="sr">指定日期读数</caption>
+            <thead><tr><th>方案</th><th>净值</th><th>累计收益</th><th>回撤</th></tr></thead>
+            <tbody id="values"></tbody>
+          </table>
+          <div class="summary">
+            <h3>区间收益差</h3>
+            <p id="delta-hint" data-sleeves="两种分仓方案均与第二组比较，单位为百分点"
+               data-reentry="两种买回方案均与第二组比较，单位为百分点">依次与上一组比较，单位为百分点</p>
+            <div id="delta"></div>
+          </div>
+        </aside>
+      </div>
+      <section class="sheet block" id="trend" aria-labelledby="trend-title" hidden>
+        <div class="trend-head">
+          <h2 id="trend-title" data-sleeves="个股趋势与分仓持股"
+              data-reentry="趋势修复与重新入场" data-holding="个股保护位与持仓">个股趋势与持仓</h2>
+          <div id="trend-switch" role="group" aria-label="选择标的"></div>
+        </div>
+        <p class="intro" id="trend-help"
+           data-sleeves="上图对照收盘价、MA50 和已完成的 10 周均线，周线数据不足时留空。下图三条线分别为统一管理的收盘持股数，以及“分仓加仓”方案的核心仓和交易仓股数。"
+           data-reentry="上图对照收盘价、MA20 和 MA50，开盘价见当日读数。下图比较原交易、不主动买回和确认后买回的收盘持股数。"
+           data-holding="上图对照收盘价与动态底仓方案的两条保护位，空白表示当日未启用对应保护位。下图比较原交易、固定 3 ATR 和动态底仓的收盘持股数。">按当日收盘数据判断趋势，相关模拟操作最早在下一交易日开盘执行。图中股数为当日收盘持仓，固定对比主方案、上轮方案和原账户。切换上方蓝线不影响此图。</p>
+        <div class="trend-grid">
+          <div>
+            <div id="trend-plot" class="interactive" role="slider" tabindex="0" aria-label="查看个股交易日" aria-valuemin="0" aria-describedby="trend-help trend-controls"></div>
+            <div id="trend-legend"></div>
+          </div>
+          <div class="trend-info">
+            <div class="day">
+              <button id="trend-prev" aria-label="个股上一交易日"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+              <time id="trend-date"></time>
+              <button id="trend-next" aria-label="个股下一交易日"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+            <div class="pair"><h3 id="trend-currency"></h3><strong id="trend-state"></strong></div>
+            <div id="trend-prices"></div>
+            <h3>收盘持股数</h3>
+            <div id="trend-shares"></div>
+          </div>
+        </div>
+        <p id="trend-controls" class="intro"
+           data-sleeves="优先选中两仓合计与统一管理股数首次不同的交易日。若始终相同，选中最近同时持有两仓的交易日。若从未同时持有，选中首次清仓前一天或期末。移动指针、轻触或用方向键逐日查看。"
+           data-reentry="初始选中两组模拟持股数首次不同的交易日。如果始终相同，优先选中首次清仓日，否则选中期末。移动指针、轻触或用方向键查看其他交易日。"
+           data-holding="移动指针、轻触或用方向键选取交易日。保护位用于模拟，实际成交价格可能受跳空影响。">移动指针、轻触或用方向键选取交易日。价格图下方的色带表示每日趋势状态。</p>
+      </section>
+      <section class="sheet block">
+        <h2>差异归因</h2>
+        <p id="attribution-hint" class="intro"
+           data-sleeves="第二组与原交易比较，第三组和第四组均与第二组“统一管理”比较。最大回撤差为正，表示回撤变浅。"
+           data-reentry="第二组与原交易比较，第三组和第四组均与第二组“不主动买回”比较。最大回撤差为正，表示回撤变浅。">逐组比较规则变化。最大回撤差为正，表示回撤变浅。结果依赖模拟顺序和假设。</p>
+        <div id="attribution" class="attribution"></div>
+      </section>
+      <div class="columns">
+        <section class="sheet block">
+          <h2>敏感性分析</h2>
+          <p class="intro">对比不同条件下的区间收益与最大回撤。</p>
+          <table>
+            <caption class="sr">各假设情景的回放结果</caption>
+            <thead><tr><th>情景</th><th>累计收益</th><th>最大回撤</th></tr></thead>
+            <tbody id="sensitivity"></tbody>
+          </table>
+          <p id="no-sensitivity" hidden>这份报告未提供敏感性数据。</p>
+        </section>
+        <section class="sheet block">
+          <h2>主方案回放观察</h2>
+          <ul id="findings"></ul>
+        </section>
+      </div>
+      <section class="sheet block notes">
+        <h2>核对范围与假设</h2>
+        <div class="columns">
+          <div><h3>数据覆盖与缺口</h3><ul id="coverage"></ul></div>
+          <div><h3>模拟采用的假设</h3><ul id="assumptions"></ul></div>
+        </div>
+      </section>
+      <footer>仅用于历史复盘。模拟不代表实际成交，未启用任何仓位参数。</footer>
+    </div>
+  </main>
+  <script nonce="{{ nonce }}" id="simulation-data" type="application/json">{{ report|tojson }}</script>
+  <script nonce="{{ nonce }}">{{ js|safe }}</script>
+</body>
+</html>
